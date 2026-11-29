@@ -1,3 +1,4 @@
+<a href="#v01817" title="GClh II version 0.18.17 (30.11.2026)">v0.18.17</a> &nbsp;
 <a href="#v01816" title="GClh II version 0.18.16 (04.11.2026)">v0.18.16</a> &nbsp;
 <a href="#v01815" title="GClh II version 0.18.15 (11.10.2026)">v0.18.15</a> &nbsp;
 <a href="#v01814" title="GClh II version 0.18.14 (19.09.2026)">v0.18.14</a> &nbsp;
@@ -54,6 +55,52 @@
 <a href="#v015" title="GClh II version 0.15 (26.11.2023)">v0.15</a> &nbsp;
 <a href="changelog_before.md" title="Go to earlier changelog">Earlier changelog</a> &nbsp;
 <span id="readme"></span>
+
+---
+## v0.18.17:
+&nbsp; &nbsp; <img src="../images/flag_ua.png" alt="" title="Stand with Ukraine"><br>
+<ul>
+	<li>
+		<strong>Fix:</strong> [Listing] Hints in Personal Cache Note templates not always decrypted. [<a href="https://github.com/2Abendsegler/GClh/issues/3319" title="Issue 3319">3319</a> / <a href="https://www.geocaching.com/profile/?u=Die Batzen" title="Thanks to Die Batzen">Die Batzen</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3319" title="Issue 3319">3319</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Listing] F2 and Ctrl+S for saving a Personal Cache Note no longer work. [<a href="https://github.com/2Abendsegler/GClh/issues/3317" title="Issue 3317">3317</a> / <a href="https://www.geocaching.com/profile/?u=2Abendsegler" title="Thanks to 2Abendsegler">2Abendsegler</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3317" title="Issue 3317">3317</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Listing] The Personal Cache Notes features no longer work. [<a href="https://github.com/2Abendsegler/GClh/issues/3315" title="Issue 3315">3315</a> / <a href="https://www.geocaching.com/profile/?u=2Abendsegler" title="Thanks to 2Abendsegler">2Abendsegler</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3315" title="Issue 3315">3315</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Listing] Two errors for invalid GC codes. [<a href="https://github.com/2Abendsegler/GClh/issues/3307" title="Issue 3307">3307</a> / <a href="https://www.geocaching.com/profile/?u=Die Batzen" title="Thanks to Die Batzen">Die Batzen</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3307" title="Issue 3307">3307</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Maps] The icon for the Personal Cache Note is no longer displayed in the cache details. [<a href="https://github.com/2Abendsegler/GClh/issues/3314" title="Issue 3314">3314</a> / <a href="https://www.geocaching.com/profile/?u=2Abendsegler" title="Thanks to 2Abendsegler">2Abendsegler</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3314" title="Issue 3314">3314</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Search Map] The “Route List” link in the dashboard’s left sidebar opens an empty Search Map when GClh is active. [<a href="https://github.com/2Abendsegler/GClh/issues/3312" title="Issue 3312">3312</a> / <a href="https://www.geocaching.com/profile/?u=Die Batzen" title="Thanks to Die Batzen">Die Batzen</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3312" title="Issue 3312">3312</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Dashboard] For the newer "Create route" links, the height of the links in the left sidebar is incorrect. [<a href="https://github.com/2Abendsegler/GClh/issues/3318" title="Issue 3318">3318</a> / <a href="https://www.geocaching.com/profile/?u=2Abendsegler" title="Thanks to 2Abendsegler">2Abendsegler</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3318" title="Issue 3318">3318</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Statistik] Total cache/trackable logs can no longer be generated. [<a href="https://github.com/2Abendsegler/GClh/issues/3310" title="Issue 3310">3310</a> / <a href="https://www.geocaching.com/profile/?u=Die Batzen" title="Thanks to Die Batzen">Die Batzen</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3310" title="Issue 3310">3310</a>.<br>
+	</li>
+	<li>
+		<strong>Fix:</strong> [Log Form] Insert GClh Templates/Signature does not update react state. [<a href="https://github.com/2Abendsegler/GClh/issues/3305" title="Issue 3305">3305</a> / <a href="https://www.geocaching.com/profile/?u=capoaira" title="Thanks to capoaira">capoaira</a>]<br>
+		Further information can be found in issue <a href="https://github.com/2Abendsegler/GClh/issues/3305" title="Issue 3305">3305</a>.<br>
+	</li>
+</ul>
+<br>
+(30.11.2026)<br>
+released by <a href="https://www.geocaching.com/profile/?u=2Abendsegler">2Abendsegler</a><br>
+<br>
 
 ---
 ## v0.18.16:
