@@ -2,7 +2,7 @@
 // @name         GC little helper II
 // @description  Some little things to make life easy (on www.geocaching.com).
 //--> $$000
-// @version      0.18.16
+// @version      0.18.17
 //<-- $$000
 // @copyright    2016-2026 2Abendsegler, 2019-2026 capoaira, 2025-2026 Die Batzen, (2017-2021 Ruko2010, 2010-2016 Torsten Amshove)
 // @author       Torsten Amshove; 2Abendsegler; Ruko2010; capoaira; Die Batzen
@@ -1674,26 +1674,42 @@ var mainGC = function() {
                 else if ($('#ctl00_ContentBody_WaypointEdit_uxSubmitIt')[0]) var id = "ctl00_ContentBody_WaypointEdit_uxSubmitIt";
             }
             // "Save" personal cache note in cache listing.
-            if (is_page("cache_listing") && $('.js-pcn-submit')[0]) {
-                var id = "gclh_js-pcn-submit";
-                $('.js-pcn-submit')[0].id = id;
-                setButtonDescInnerHTMLF2(0, id);
+            if (is_page("cache_listing")) {
+                if ($('.js-pcn-submit')[0]) {
+                    var id = "gclh_js-pcn-submit";
+                    $('.js-pcn-submit')[0].id = id;
+                    setButtonDescInnerHTMLF2(0, id);
+                } else {
+                    function waitForPCNSaveButton(waitCount) {
+                        if ($('#editCacheNote button[data-testid="personal-cache-note-save"]')[0]) {
+                            var id = "gclh_personal-cache-note-save";
+                            $('#editCacheNote button[data-testid="personal-cache-note-save"]')[0].id = id;
+                            setButtonDescInnerHTMLF2(0, id);
+                            handleIdF2(id);
+                        } else {waitCount++; if (waitCount <= 50) setTimeout(function(){waitForPCNSaveButton(waitCount);}, 100);}
+                    }
+                    waitForPCNSaveButton(0);
+                }
             }
-            if (id && document.getElementById(id)) {
-                function keydownF2(e) {
-                    if (!check_config_page() && $('#'+id)[0].offsetParent != null) {
-                        if (e.keyCode == 113 && noSpecialKey(e)) {
-                            document.getElementById(id).click();
-                        }
-                        if (e.keyCode == 83 && e.ctrlKey == true && e.altKey == false && e.shiftKey == false) {
-                            e.preventDefault();
-                            document.getElementById(id).click();
+            // Handle current id fpr F2 and Ctrl+s.
+            function handleIdF2(id) {
+                if (id && document.getElementById(id)) {
+                    function keydownF2(e) {
+                        if (!check_config_page() && $('#'+id)[0].offsetParent != null) {
+                            if (e.keyCode == 113 && noSpecialKey(e)) {
+                                document.getElementById(id).click();
+                            }
+                            if (e.keyCode == 83 && e.ctrlKey == true && e.altKey == false && e.shiftKey == false) {
+                                e.preventDefault();
+                                document.getElementById(id).click();
+                            }
                         }
                     }
+                    document.getElementById(id).value += " (F2)";
+                    window.addEventListener('keydown', keydownF2, true);
                 }
-                document.getElementById(id).value += " (F2)";
-                window.addEventListener('keydown', keydownF2, true);
             }
+            handleIdF2(id);
         }
         // Aufruf Config per F4 Taste. Nur auf erlaubten Seiten. Nicht im Config.
         if (settings_f4_call_gclh_config && !check_config_page()) {
@@ -3387,7 +3403,7 @@ var mainGC = function() {
         // Show links which open Bikerouter with all waypoints of a cache.
         if (settings_show_bikerouter_link) {
             try {
-                const language = unsafeWindow.serverParameters["app:options"]?.localRegion?.split('-')[0] || 'en';
+                const language = unsafeWindow.serverParameters?.["app:options"]?.localRegion?.split('-')[0] || 'en';
                 mapservice_link( {
                     uniqueServiceId: "bikerouter",
                     urlTemplate: 'https://bikerouter.de/?lng=' + language + '#map={zoom}/{center_latitude}/{center_longitude}/{map}&lonlats={waypoints}&profile=shortest',
@@ -3547,68 +3563,82 @@ var mainGC = function() {
 
 // Personal cache note at cache listing.
     if (is_page("cache_listing") && !global_isBasic) {
-        var css = '';
-        // Improve cursor when displaying or editing the personal cache note. It's upside down.
-        css += '#viewCacheNote {cursor: pointer;} #cacheNoteText {cursor: text;}';
-        // Adapt height of edit field for personal cache note.
-        $('h3.h4').append($('#pcn_help').remove().get().reverse());
-        css += '#viewCacheNote {text-decoration: none !important;}';
-        // Personal cache note: Adapt height of edit field for personal cache note.
-        function calcHeightOfCacheNote() {
-            return ($("#viewCacheNote").parent().height()*1.02+36 > settings_cache_notes_min_size ? $("#viewCacheNote").parent().height()*1.02+36 : settings_cache_notes_min_size);
+        // Re-add title to hint (necessary to decide if hint is encrypted or decrypted).
+        const btn = document.getElementById("lnkDH");
+        if (btn) {
+            btn.title = "Decrypt";
+            btn.addEventListener("click", () => {
+                btn.title = btn.title === "Decrypt" ? "Encrypt" : "Decrypt";
+            });
         }
-        if (settings_adapt_height_cache_notes) {
-            try {
-                var note = ($('.Note.PersonalCacheNote')[0] || $('.NotesWidget')[0]);
-                if (note) $("#cacheNoteText").height(calcHeightOfCacheNote());
-            } catch(e) {gclh_error("Adapt size of edit field for personal cache note",e);}
-        }
-        // Change font to monospace.
-        if (settings_change_font_cache_notes) $("#viewCacheNote, #cacheNoteText").css("font-family", "monospace");
-        // Hide complete and Show/Hide Cache Note.
-        try {
-            var note = ($('.Note.PersonalCacheNote')[0] || $('.NotesWidget')[0]);
-            if (settings_hide_cache_notes && note) note.remove();
-            if (settings_hide_empty_cache_notes && !settings_hide_cache_notes && note) {
-                var desc = decode_innerHTML(note.getElementsByTagName("label")[0]).replace(":", "");
-                var noteText = $('#viewCacheNote')[0].innerHTML;
-                var link = document.createElement("font");
-                link.setAttribute("style", "font-size: 12px;");
-                link.innerHTML = "<a id='gclh_hide_note' href='javascript:void(0);' onClick='gclhHideNote();'>Hide "+desc+"</a>";
-                note.setAttribute("id", "gclh_note");
-                note.parentNode.insertBefore(link, note);
-                if (noteText != null && (noteText == "" || noteText == "Click to enter a note" || noteText == "Klicken zum Eingeben einer Notiz" || noteText == "Pro vložení poznámky klikni sem")) {
-                    note.style.display = "none";
-                    if ($('#gclh_hide_note')[0]) $('#gclh_hide_note')[0].innerHTML = 'Show '+desc;
-                }
-                var code =
-                    "function gclhHideNote() {" +
-                    "  if (document.getElementById('gclh_note').style.display == 'none') {" +
-                    "    document.getElementById('gclh_note').style.display = 'block';" +
-                    "    if (document.getElementById('gclh_hide_note')) {" +
-                    "      document.getElementById('gclh_hide_note').innerHTML = 'Hide "+desc+"'" +
-                    "    }" +
-                    "  } else {" +
-                    "    document.getElementById('gclh_note').style.display = 'none';" +
-                    "    if (document.getElementById('gclh_hide_note')) {" +
-                    "      document.getElementById('gclh_hide_note').innerHTML = 'Show "+desc+"'" +
-                    "    }" +
-                    "  }" +
-                    "}";
-                injectPageScript(code, 'body');
+        function processPCN() {
+            var css = '';
+            // Hide the help (question mark) for the personal cache note.
+            css += '#pcn_help {display: none !important;}';
+            // Improve cursor and text underlining when displaying or editing the personal cache note.
+            css += '#viewCacheNote {cursor: pointer !important; text-decoration: none !important;} #cacheNoteText {cursor: text !important;}';
+            // Personal cache note: Adapt height of edit field for personal cache note.
+            function calcHeightOfCacheNote() {
+                return ($("#viewCacheNote").parent().height()*1.02+36 > settings_cache_notes_min_size ? $("#viewCacheNote").parent().height()*1.02+36 : settings_cache_notes_min_size);
             }
-        } catch(e) {gclh_error("Hide complete and Show/Hide Cache Note",e);}
-        // Focus Cachenote-Textarea on Click of the Note (to avoid double click to edit).
-        try {
-            var editCacheNote = document.querySelector('#editCacheNote');
-            if (editCacheNote) {
+            if (settings_adapt_height_cache_notes) {
+                try {
+                    var height = calcHeightOfCacheNote();
+                    if (height) css += '#cacheNoteText {height: ' + height + 'px;}';
+                } catch(e) {gclh_error("Adapt size of edit field for personal cache note",e);}
+            }
+            // Change font to monospace.
+            if (settings_change_font_cache_notes) css += '#viewCacheNote, #cacheNoteText {font-family: monospace;}';
+            // Hide complete and Show/Hide Cache Note.
+            try {
+                var note = ($('.Note.PersonalCacheNote')[0] || $('#personal-cache-note-root')[0]);
+                if (settings_hide_cache_notes) css += '.Note.PersonalCacheNote, #personal-cache-note-root {display: none !important;}';
+                if (settings_hide_empty_cache_notes && !settings_hide_cache_notes && note) {
+                    var desc = decode_innerHTML(note.getElementsByTagName("label")[0]).replace(":", "");
+                    var noteText = $('#viewCacheNote span')[0].innerHTML;
+                    var link = document.createElement("font");
+                    link.setAttribute("style", "font-size: 12px;");
+                    link.innerHTML = "<a id='gclh_hide_note' href='javascript:void(0);' onClick='gclhHideNote();'>Hide "+desc+"</a>";
+                    note.setAttribute("id", "gclh_note");
+                    note.parentNode.insertBefore(link, note);
+                    if (noteText != null && (noteText == "" || noteText == "Click to enter a note" || noteText == "Klicken zum Eingeben einer Notiz" || noteText == "Pro vložení poznámky klikni sem")) {
+                        note.style.display = "none";
+                        if ($('#gclh_hide_note')[0]) $('#gclh_hide_note')[0].innerHTML = 'Show '+desc;
+                    }
+                    var code =
+                        "function gclhHideNote() {" +
+                        "  if (document.getElementById('gclh_note').style.display == 'none') {" +
+                        "    document.getElementById('gclh_note').style.display = 'block';" +
+                        "    if (document.getElementById('gclh_hide_note')) {" +
+                        "      document.getElementById('gclh_hide_note').innerHTML = 'Hide "+desc+"'" +
+                        "    }" +
+                        "  } else {" +
+                        "    document.getElementById('gclh_note').style.display = 'none';" +
+                        "    if (document.getElementById('gclh_hide_note')) {" +
+                        "      document.getElementById('gclh_hide_note').innerHTML = 'Show "+desc+"'" +
+                        "    }" +
+                        "  }" +
+                        "}";
+                    injectPageScript(code, 'body');
+                }
+            } catch(e) {gclh_error("Hide complete and Show/Hide Cache Note",e);}
+            // Improve the edit mode for Personal Cache Note.
+            try {
+                var editFirst = true;
                 var observer = new MutationObserver(function(mutations) {
                     mutations.forEach(function(mutation) {
                         if (mutation.type == "attributes") {
-                            if (document.getElementById('editCacheNote').style.display == '') {
-                                document.getElementById('cacheNoteText').focus();
-                            } else {
-                                // Take the parent, because empty lines are not handle by span-element #viewCacheNote.
+                            // When entering edit mode for the first time, place the cursor at the end, just as it was originally.
+                            if (editFirst && settings_adapt_height_cache_notes) {
+                                editFirst = false;
+                                if ($('#cacheNoteText')[0].selectionStart == 0) {
+                                    $('#cacheNoteText')[0].focus();
+                                    var length = $('#cacheNoteText')[0].value.length;
+                                    $('#cacheNoteText')[0].setSelectionRange(length, length);
+                                }
+                            }
+                            // Set height after edit for a next editing.
+                            if (window.getComputedStyle($('#editCacheNote')[0]).display == 'none') {
                                 if (settings_adapt_height_cache_notes) {
                                     if ($("#cacheNoteText").height() != calcHeightOfCacheNote()) {
                                         $("#cacheNoteText").height(calcHeightOfCacheNote());
@@ -3619,60 +3649,59 @@ var mainGC = function() {
                     });
                 });
                 observer.observe(editCacheNote, {attributes: true});
-            }
-        } catch(e) {gclh_error("Focus Cachenote-Textarea on Click of the Note",e);}
-        // Build templates for Personal Cache Note.
-        try {
-            function waitForPCN(waitCount) {
-                if ($('#editCacheNote')[0] && $('#div_hint')[0]) {
-                    // Script for insert personal cache note template by click.
-                    function insertCacheNoteTemplatesFunction() {
-                        var [aDate, aTime] = getDateTime();
-                        var aHints = '';
-                        if ($('#div_hint')[0].innerHTML.trim() != '') {
-                            // At this stage, the hint is always encrypted (even if automatic decryption is active).
-                            aHints = convertROTStringWithBrackets($('#div_hint')[0].innerHTML.trim());
-                        }
-                        aHints = aHints.replace(/<br>/g, '\r\n');
-                        aHints = JSON.stringify(aHints).slice(1, -1);
-                        var code = "function gclh_insert_tpl(id){";
-                        code += "  document.getElementById('gclh_cache_note_tpls').value = -1;";
-                        code += "  var input = document.getElementById('cacheNoteText');";
-                        code += "  var aDate = '" + aDate + "';";
-                        code += "  var aTime = '" + aTime + "';";
-                        code += "  var aHints = '" + aHints + "';";
-                        code += "  var inhalt = document.getElementById(id).innerHTML;";
-                        code += "  inhalt = inhalt.replace(/\\&amp\\;/g,'&');";
-                        code += "  if (aDate) inhalt = inhalt.replace(/#Date#/ig, aDate);";
-                        code += "  if (aTime) inhalt = inhalt.replace(/#Time#/ig, aTime);";
-                        code += "  inhalt = inhalt.replace(/#Hints#/ig, aHints);";
-                        code += "  if (typeof input.selectionStart != 'undefined' && inhalt) {";
-                        code += "    var start = input.selectionStart;";
-                        code += "    var end = input.selectionEnd;";
-                        code += "    var insText = input.value.substring(start, end);";
-                        code += "    input.value = input.value.substr(0, start) + inhalt + input.value.substr(end);";
-                        code += "    var pos = start + inhalt.length;";
-                        code += "    input.selectionStart = input.selectionEnd = pos;";
-                        code += "  }";
-                        code += "  input.focus();";
-                        code += "  document.getElementById('cacheNoteText').dispatchEvent(new Event('input'));";
-                        code += "}";
-                        injectPageScript(code, 'body', 'gclh_CacheNoteTemplatesScript');
+            } catch(e) {gclh_error("Set height of editable cachenote textarea",e);}
+            // Build templates for Personal Cache Note.
+            try {
+                // Script for insert personal cache note template by click.
+                function insertCacheNoteTemplatesFunction() {
+                    var [aDate, aTime] = getDateTime();
+                    var aHints = '';
+                    if ($('#div_hint')[0].innerHTML.trim() != '') {
+                        // If PCN loads delayed then the hint can already be decrypted.
+                        if (btn?.title === "Decrypt") aHints = convertROTStringWithBrackets($('#div_hint')[0].innerHTML.trim());
+                        else aHints = $('#div_hint')[0].innerHTML.trim();
                     }
-                    function prepareCacheNoteTemplates() {
-                        var texts = ""; var logic = "";
-                        for (var i = 0; i < anzTemplates; i++) {
-                            if (getValue("settings_cache_note_template_name["+i+"]", "") != "") {
-                                texts += "<div id='gclh_template["+i+"]' style='display: none;'>" + getValue("settings_cache_note_template["+i+"]", "") + "</div>";
-                                logic += "<option value='gclh_template["+i+"]'>" + repApo(getValue("settings_cache_note_template_name["+i+"]", "")) + "</option>";
-                            }
+                    aHints = aHints.replace(/<br>/g, '\r\n');
+                    aHints = JSON.stringify(aHints).slice(1, -1);
+                    var code = "function gclh_insert_tpl(id){";
+                    code += "  document.getElementById('gclh_cache_note_tpls').value = -1;";
+                    code += "  var input = document.getElementById('cacheNoteText');";
+                    code += "  var aDate = '" + aDate + "';";
+                    code += "  var aTime = '" + aTime + "';";
+                    code += "  var aHints = '" + aHints + "';";
+                    code += "  var inhalt = document.getElementById(id).innerHTML;";
+                    code += "  inhalt = inhalt.replace(/\\&amp\\;/g,'&');";
+                    code += "  if (aDate) inhalt = inhalt.replace(/#Date#/ig, aDate);";
+                    code += "  if (aTime) inhalt = inhalt.replace(/#Time#/ig, aTime);";
+                    code += "  inhalt = inhalt.replace(/#Hints#/ig, aHints);";
+                    code += "  if (typeof input.selectionStart != 'undefined' && inhalt) {";
+                    code += "    var start = input.selectionStart;";
+                    code += "    var end = input.selectionEnd;";
+                    code += "    var insText = input.value.substring(start, end);";
+                    code += "    input.value = input.value.substr(0, start) + inhalt + input.value.substr(end);";
+                    code += "    var pos = start + inhalt.length;";
+                    code += "    input.selectionStart = input.selectionEnd = pos;";
+                    code += "  }";
+                    code += "  input.focus();";
+                    code += "  document.getElementById('cacheNoteText').dispatchEvent(new Event('input'));";
+                    code += "}";
+                    injectPageScript(code, 'body', 'gclh_CacheNoteTemplatesScript');
+                }
+                function prepareCacheNoteTemplates() {
+                    var texts = ""; var logic = "";
+                    for (var i = 0; i < anzTemplates; i++) {
+                        if (getValue("settings_cache_note_template_name["+i+"]", "") != "") {
+                            texts += "<div id='gclh_template["+i+"]' style='display: none;'>" + getValue("settings_cache_note_template["+i+"]", "") + "</div>";
+                            logic += "<option value='gclh_template["+i+"]'>" + repApo(getValue("settings_cache_note_template_name["+i+"]", "")) + "</option>";
                         }
-                        liste += texts;
-                        liste += "<select id='gclh_cache_note_tpls' onChange='gclh_insert_tpl(this.value);' title='Personal cache note templates'>";
-                        liste += "<option value='-1'" + (texts == "" ? "" : "style='display: none; visibility: hidden;'") + ">No templates available</option>";
-                        liste += logic;
-                        liste += "</select>";
                     }
+                    liste += texts;
+                    liste += "<select id='gclh_cache_note_tpls' onChange='gclh_insert_tpl(this.value);' title='Personal cache note templates'>";
+                    liste += "<option value='-1'" + (texts == "" ? "" : "style='display: none; visibility: hidden;'") + ">No templates available</option>";
+                    liste += logic;
+                    liste += "</select>";
+                }
+                if (settings_add_cache_note_templates) {
                     insertCacheNoteTemplatesFunction();
                     var liste = "";
                     prepareCacheNoteTemplates();
@@ -3680,21 +3709,31 @@ var mainGC = function() {
                     if (!$('#gclh_cache_note_tpls')[0]) {
                         $('#editCacheNote').prepend(liste);
                     }
+                    css += '#gclh_cache_note_tpls {appearance: none; height: 20px; width: 20px; padding: 12px; margin-top: -30px; float: right; border-color: #9B9B9B; background-color: #FFFFFF; background-image: url(../../app/ui-icons/icons/global/caret-down.svg); background-position: 50% 50%;}';
+                    css += '#gclh_cache_note_tpls:focus {box-shadow: rgb(74, 74, 74) 0px 0px 0px 1px;}';
+                }
+            } catch(e) {gclh_error("Build templates for Personal Cache Note",e);}
+            // Create Character Counter for Personal Cache Note.
+            try {
+                if ($('#cacheNoteText')[0]) {
+                    $('#cacheNoteText + div').append('<div id="gclh_char_count" style="float: right;"></div>');
+                    createCounterElement('personalCacheNoteCount', $('#cacheNoteText')[0], {anchor: $('#gclh_char_count')[0], initLength: $('#srOnlyCacheNote').html().length});
+                }
+            } catch(e) {gclh_error("Create Character Counter for Personal Cache Note",e);}
+            // Append CSS.
+            appendCssStyle(css);
+        }
+        // Wait for Personal Cache Note.
+        try {
+            function waitForPCN(waitCount) {
+                if ($("#viewCacheNote")[0] && $('#cacheNoteText')[0] && $('#editCacheNote')[0] && $('#div_hint')[0]) {
+                    try {
+                        processPCN();
+                    } catch(e) {gclh_error("Process Personal Cache Note",e);}
                 } else {waitCount++; if (waitCount <= 50) setTimeout(function(){waitForPCN(waitCount);}, 200);}
             }
-            if (settings_add_cache_note_templates) {
-                waitForPCN(0);
-                css += '#gclh_cache_note_tpls {appearance: none; height: 20px; width: 20px; padding: 12px; margin-top: -30px; float: right; border-color: #9B9B9B; background-color: #FFFFFF; background-image: url(../../app/ui-icons/icons/global/caret-down.svg); background-position: 50% 50%;}';
-                css += '#gclh_cache_note_tpls:focus {box-shadow: rgb(74, 74, 74) 0px 0px 0px 1px;}';
-            }
-        } catch(e) {gclh_error("Build templates for Personal Cache Note",e);}
-        // Create Character Counter for Personal Cache Note.
-        try {
-            $('#cacheNoteText + div').append('<div id="gclh_char_count" style="float: right;"></div>');
-            createCounterElement('personalCacheNoteCount', $('#cacheNoteText')[0], {anchor: $('#gclh_char_count')[0], initLength: $('#srOnlyCacheNote').html().length})
-        } catch(e) {gclh_error("Create Character Counter for Personal Cache Note",e);}
-        // Append CSS.
-        appendCssStyle(css);
+            waitForPCN(0);
+        } catch(e) {gclh_error("Wait for Personal Cache Note",e);}
     }
 
 // Show eMail and Message Center Link beside user. (Nicht in Cache Logs im Listing, das erfolgt später bei Log-Template.)
@@ -4843,57 +4882,6 @@ var mainGC = function() {
             // Show warning message due to unsaved changes without minimum width.
             css += '#dialog-header {min-width: unset !important;}';
 
-            // Have we changed the logtext?
-            let keepGClhChanges = false;
-            let _logtext = ''; // The Logtext
-
-            // When the user enter a key to the logfield, changes by GClh (Signature and Templates) are take over by GS script.
-            function buildInputLogTextListener(waitCount) {
-                if ($('#gc-md-editor_md:not(.gclh_text_listener)')[0]) {
-                    $('#gc-md-editor_md')[0].addEventListener('input', () => {
-                        keepGClhChanges = false;
-                    });
-                    $('#gc-md-editor_md').addClass('gclh_text_listener');
-                }
-                waitCount++; if (waitCount <= 1000) setTimeout(function(){buildInputLogTextListener(waitCount);}, 10);
-            }
-            buildInputLogTextListener(0);
-
-            // Sets the Logtext value, if GS deletes it.
-            const config = { childList: true, subtree: true };
-            const logpageObserver = new MutationObserver(function(_, observer) {
-                observer.disconnect();
-                if ($('#gc-md-editor_md')[0] && keepGClhChanges && !_logtext == '') {
-                    $('#gc-md-editor_md')[0].value = _logtext;
-                }
-                if (is_page('logform')) {
-                    observer.observe(document.body, config);
-                }
-            });
-            logpageObserver.observe(document.body, config);
-
-            // Save State and Logtext after changes by GClh (Signature and Templates).
-            window.addEventListener('gclhLogTextChanges', () => {
-                _logtext = $('#gc-md-editor_md')[0].value;
-                keepGClhChanges = true;
-            });
-
-            // Warning if the last changes in the logtext are done with GClh (Signature and Templates).
-            function buildWarningForGClhChanges(waitCount) {
-                if ($('.post-button-container:not(.gclh_change_warning)')[0]) {
-                    $('.post-button-container').addClass('gclh_change_warning');
-                    $('.post-button-container').bind('click', (e) => {
-                        if (keepGClhChanges) {
-                            e.preventDefault();
-                            alert('Please wait. The last change you made was with the GClh. Please add any character to the log (you can delete it immediately afterwards) to apply the changes.');
-                            return false;
-                        }
-                    });
-                }
-                waitCount++; if (waitCount <= 1000) setTimeout(function(){buildWarningForGClhChanges(waitCount);}, 10);
-            }
-            buildWarningForGClhChanges(0);
-
             // Default logtypes.
             function setDefaultLogtype(waitCount) {
                 // Get React properties of logtype selection.
@@ -4953,17 +4941,22 @@ var mainGC = function() {
                         let logfield = $('#gc-md-editor_md')[0];
                         var logtext = logfield.value;
                         var signature = getValue((isTB ? "settings_tb_signature" : "settings_log_signature"), "");
+                        // Cursor behind existing logtext (e.g. drafts), but before the signature.
+                        let cursorPos = 0;
                         if (!logtext.includes(signature.replace(/^\s*/, ''))) {
+                            cursorPos = logfield.value.length;
                             let text = (logfield.value != '' ? logfield.value + '\n' : '') + replacePlaceholder(signature);
-                            logfield.value = text;
-                            _logtext = text;
-                            logfield.dispatchEvent(new Event('input'));
-                            window.dispatchEvent(new Event('gclhLogTextChanges'));
+                            Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(logfield, text);
+                            logfield.dispatchEvent(new Event('input', { bubbles: true }));
+                        } else {
+                            // Signature already present: cursor before it.
+                            cursorPos = logtext.lastIndexOf(signature.replace(/^\s*/, ''));
+                            if (cursorPos > 0 && logtext[cursorPos - 1] == '\n') cursorPos--;
                         }
                         if (!$('.gclh_signature')[0]) $('#gc-md-editor_md').addClass('gclh_signature');
                         logfield.focus();
-                        logfield.selectionStart = 0;
-                        logfield.selectionEnd = 0;
+                        logfield.selectionStart = cursorPos;
+                        logfield.selectionEnd = cursorPos;
                     }
                 }
                 waitCount++; if (waitCount <= 1000) setTimeout(function(){buildSignature(waitCount);}, 10);
@@ -4986,6 +4979,7 @@ var mainGC = function() {
                         code += "  document.getElementById('gclh_log_tpls').value = -1;";
                         code += "  var aLogDate = document.getElementById('log-date').value;";
                         code += "  var input = document.getElementById('gc-md-editor_md');";
+                        code += "  var setVal = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;";
                         code += "  var finds = '" + finds + "';";
                         code += "  var aDate = '" + aDate + "';";
                         code += "  var aTime = '" + aTime + "';";
@@ -5019,20 +5013,19 @@ var mainGC = function() {
                         code += "  if (aLogDate) inhalt = inhalt.replace(/#LogDate#/ig, aLogDate);";
                         code += "  if (owner) inhalt = inhalt.replace(/#owner#/ig, owner);";
                         code += "  if (id.match(/last_logtext/) && settings_replace_log_by_last_log) {";
-                        code += "    input.value = inhalt;";
+                        code += "    setVal.call(input, inhalt);";
                         code += "  } else {";
                         code += "    if (typeof input.selectionStart != 'undefined' && inhalt) {";
                         code += "      var start = input.selectionStart;";
                         code += "      var end = input.selectionEnd;";
                         code += "      var insText = input.value.substring(start, end);";
-                        code += "      input.value = input.value.substr(0, start) + inhalt + input.value.substr(end);";
+                        code += "      setVal.call(input, input.value.substr(0, start) + inhalt + input.value.substr(end));";
                         code += "      var pos = start + inhalt.length;";
                         code += "      input.selectionStart = input.selectionEnd = pos;";
                         code += "    }";
                         code += "  }";
                         code += "  input.focus();";
-                        code += "  document.getElementById('gc-md-editor_md').dispatchEvent(new Event('input'));";
-                        code += "  window.dispatchEvent(new Event('gclhLogTextChanges'));"
+                        code += "  input.dispatchEvent(new Event('input', { bubbles: true }));";
                         code += "}";
                         if (!$('#gclh_LogTemplatesScript')[0]) {
                             injectPageScript(code, 'body', 'gclh_LogTemplatesScript');
@@ -10373,10 +10366,22 @@ var mainGC = function() {
                                     if (s >= 1 && $(lbs[s]).hasClass('gclh') && settings_line_height_gclh_blocks_adjust_db) var p = parseInt(settings_line_height_gclh_blocks_db);
                                     if (p) {
                                         p = (p-20)/2;
-                                        $(lis[j])[0].style.setProperty('line-height', '16px', 'important');
-                                        if ($(lis[j]).find('> div a')[0]) {
+                                        lis[j].style.setProperty('line-height', '16px', 'important');
+                                        if ($(lis[j]).find('> div > a')[0] || $(lis[j]).find('> div > span')[0]) {
                                             $(lis[j]).find('> div')[0].style.setProperty('padding-top', p + 'px', 'important');
                                             $(lis[j]).find('> div')[0].style.setProperty('padding-bottom', p + 'px', 'important');
+                                        }
+                                        // Adjust height of linklists under link lines (Create Route).
+                                        if ($(lis[j]).find('> ul')[0]) {
+                                            var lis2 = $(lis[j]).find('> ul').children();
+                                            for (var k = 0; k < lis2.length; k++) {
+                                                lis2[k].style.setProperty('line-height', '16px', 'important');
+                                                if ($(lis2[k]).find('> div > a')[0] || $(lis2[k]).find('> div > span')[0]) {
+                                                    $(lis2[k]).find('> div')[0].style.setProperty('padding-top', p + 'px', 'important');
+                                                    $(lis2[k]).find('> div')[0].style.setProperty('padding-bottom', p + 'px', 'important');
+                                                }
+                                            }
+
                                         }
                                     }
                                     // Reduce the top spacing of sublists in the links (information about favoriten, information about trackable inventory).
@@ -11450,8 +11455,8 @@ var mainGC = function() {
 
             // Handle cache properties.
             const processCaches = (pageProps) => {
-                // If route creation is active, do nothing.
-                if (isActiveCreateRoute) return;
+                // If route creation is active or search results are missing (/play/map/route), do nothing.
+                if (isActiveCreateRoute || !pageProps.searchResults) return;
 
                 // Since the content of searchResults is read-only, we overwrite it with a writable clone (otherwise cache properties cannot be set).
                 pageProps.searchResults = structuredClone(pageProps.searchResults);
@@ -12967,12 +12972,11 @@ var mainGC = function() {
                 }
 
                 // Get personal cache note.
-                if ($(text).find('#srOnlyCacheNote')[0]) {
-                    if (!$(text).find('#srOnlyCacheNote')[0].innerHTML || $(text).find('#srOnlyCacheNote')[0].innerHTML == '') {
-                        new_text += '<span title="No personal cache note"><svg style="opacity: 0.5; vertical-align: middle;" height="16" width="16" src=""><use xlink:href="#messages"></use></svg></span> | ';
-                    } else {
-                        new_text += '<span class="gclh_cache_note"><svg style="color: #4a4a4ad4; vertical-align: middle;" height="16" width="16"><use xlink:href="#messages"></use></svg><span>' + $(text).find('#srOnlyCacheNote').html().replace(/\n/gi,'<br>') + '</span></span> | ';
-                    }
+                if ($(text).find('#srOnlyCacheNote')[0]?.innerHTML || $(text).find('#personal-cache-note-root')[0]?.dataset?.note) {
+                    var pcn = $(text).find('#srOnlyCacheNote')[0]?.innerHTML || $(text).find('#personal-cache-note-root')[0]?.dataset?.note;
+                    new_text += '<span class="gclh_cache_note"><svg style="color: #4a4a4ad4; vertical-align: middle;" height="16" width="16"><use xlink:href="#messages"></use></svg><span>' + pcn.replace(/\n/gi,'<br>') + '</span></span> | ';
+                } else {
+                    new_text += '<span title="No personal cache note"><svg style="opacity: 0.5; vertical-align: middle;" height="16" width="16" src=""><use xlink:href="#messages"></use></svg></span> | ';
                 }
 
                 // Favorite percentage.
@@ -14517,12 +14521,11 @@ var mainGC = function() {
                         }
 
                         // Get personal cache note.
-                        if ($(text).find('#srOnlyCacheNote')[0]) {
-                            if (!$(text).find('#srOnlyCacheNote')[0].innerHTML || $(text).find('#srOnlyCacheNote')[0].innerHTML == '') {
-                                new_text += '<span title="No personal cache note"><svg style="opacity: 0.5; vertical-align: middle;" height="16" width="16"><use xlink:href="#messages--inline"></use></svg></span> | ';
-                            } else {
-                                new_text += '<span class="gclh_cache_note"><svg style="color: #4a4a4ad4; vertical-align: middle;" height="16" width="16"><use xlink:href="#messages--inline"></use></svg><span>' + $(text).find('#srOnlyCacheNote').html().replace(/\n/gi,'<br>') + '</span></span> | ';
-                            }
+                        if ($(text).find('#srOnlyCacheNote')[0]?.innerHTML || $(text).find('#personal-cache-note-root')[0]?.dataset?.note) {
+                            var pcn = $(text).find('#srOnlyCacheNote')[0]?.innerHTML || $(text).find('#personal-cache-note-root')[0]?.dataset?.note;
+                            new_text += '<span class="gclh_cache_note"><svg style="color: #4a4a4ad4; vertical-align: middle;" height="16" width="16"><use xlink:href="#messages--inline"></use></svg><span>' + pcn.replace(/\n/gi,'<br>') + '</span></span> | ';
+                        } else {
+                            new_text += '<span title="No personal cache note"><svg style="opacity: 0.5; vertical-align: middle;" height="16" width="16"><use xlink:href="#messages--inline"></use></svg></span> | ';
                         }
 
                         // Favorite percentage.
@@ -14764,6 +14767,11 @@ var mainGC = function() {
         } catch(e) {gclh_error("Improve own log statistic",e);}
     }
     function getLogSt(type, url, manual) {
+        const cacheLogTypes = [2, 3, 4, 7, 9, 10, 11, 45];
+        const trackableLogTypes = [2, 3, 5, 10, 48, 75];
+        const trackableLogImages = [19, 4, 13, 14, 48, 75];
+        let logTypes = cacheLogTypes;
+        if (type === "track") logTypes = trackableLogTypes;
         var logsName = (type == "cache" ? "Cache":"Trackable") + " logs";
         var logsId = "gclh_" + type + "_logs_";
         var get_last = parseInt(getValue(logsId + "get_last"), 10);
@@ -14774,43 +14782,32 @@ var mainGC = function() {
             if (manual != true) setLogStHF(type, logsName, logsId, url);
             setLogStClear(type, logsName, logsId);
             setLogStAddWait(type, logsName, logsId);
-            GM_xmlhttpRequest({
-                method: "GET",
-                url: url,
-                onload: function(response) {
-                    var logCount = new Array();
-                    for (var i = 0; i < 101; i++) {
-                        var count = response.responseText.match(new RegExp("/images/logtypes/" + i + ".png", "g"));
-                        if (count) {
-                            // Das "?" in "(.*?)" bedeutet "nicht gierig", das heißt es wird das erste Vorkommen verwendet.
-                            var title = response.responseText.match('/images/logtypes/' + i + '.png"(.*?)title="(.*?)"');
-                            if (title && title[2]) {
-                                if (type == "track") {
-                                    if      (i == 4)  var lt = "&lt=3";
-                                    else if (i == 13) var lt = "&lt=5";
-                                    else if (i == 14) var lt = "&lt=10";
-                                    else if (i == 19) var lt = "&lt=2";
-                                    else if (i == 48) var lt = "&lt=48";
-                                    else if (i == 75) var lt = "&lt=75";
-                                    else              var lt = "";
-                                } else var lt = "&lt=" + i;
-                                var logType = new Object();
-                                logType["src"] = "/images/logtypes/" + i + ".png";
-                                logType["title"] = title[2];
-                                logType["href"] = url + lt;
-                                logType["count"] = count.length;
-                                logType["no"] = i;
-                                logCount[logCount.length] = logType;
-                            }
-                        }
+            // Fetch (first 20) cache/trackable logs for each log type in parallel.
+            const promises = logTypes.map(id => fetch(`${url}&lt=${id}`).then(response => response.text()));
+            Promise.allSettled(promises).then(results => {
+                const logCount = [];
+                results.forEach((result, i) => {
+                    // Skip failed requests.
+                    if (result.status !== 'fulfilled') return;
+
+                    const doc = new DOMParser().parseFromString(result.value, 'text/html');
+                    const count = parseInt($('#divContentMain h2', doc).next('p').text(), 10) || 0;
+                    if (count) {
+                        logCount.push({
+                            src: "/images/logtypes/" + (type === "cache" ? logTypes[i] : trackableLogImages[i]) + ".png",
+                            title: $('td:first-child img', doc).first().attr('title'),
+                            href: `${url}&lt=${logTypes[i]}`,
+                            count: count,
+                            no: logTypes[i]
+                        });
                     }
-                    if (logCount.length > 0) setValue(logsId + "get_last", time);
-                    setValue(logsId + "count", JSON.stringify(logCount));
-                    var now = new Date().getTime();
-                    var generated = Math.ceil((now - time) / (60 * 1000));  // In Minuten.
-                    setLogStClear(type, logsName, logsId);
-                    setLogSt(type, logsName, logsId, generated);
-                }
+                });
+                if (logCount.length > 0) setValue(logsId + "get_last", time);
+                setValue(logsId + "count", JSON.stringify(logCount));
+                var now = new Date().getTime();
+                var generated = Math.ceil((now - time) / (60 * 1000));  // In Minuten.
+                setLogStClear(type, logsName, logsId);
+                setLogSt(type, logsName, logsId, generated);
             });
         } else if (reload_after == 0 && get_last == 0) {
             setLogStHF(type, logsName, logsId, url);
@@ -14827,6 +14824,15 @@ var mainGC = function() {
             var side = $('#ctl00_ContentBody_StatsChronologyControl1_YearlyBreakdown, #ctl00_ContentBody_ProfilePanel1_StatsChronologyControl1_YearlyBreakdown')[0];
         }
         if (side) {
+            var outer = document.querySelector('#gclh-total-logs');
+            if (!outer) {
+                outer = document.createElement("div");
+                outer.id = "gclh-total-logs";
+                outer.className = "ProfileStats";
+                outer.style.display = "flex";
+                outer.style.alignItems = "flex-start";
+                side.after(outer);
+            }
             var div = document.createElement("div");
             div.className = (type == "cache" ? "span-9":"span-9 last");
             var html = '';
@@ -14844,7 +14850,7 @@ var mainGC = function() {
             html += '  <tbody id="' + logsId + 'body"> </tbody>';
             html += '</table>';
             div.innerHTML = html;
-            side.appendChild(div);
+            outer.appendChild(div);
             $('#'+logsId+'reload')[0].addEventListener("click", function() {getLogSt(type, url, true);}, false);
         }
     }
@@ -17000,8 +17006,7 @@ var mainGC = function() {
 //--> $$002
         code += '<img src="https://c.andyhoppe.com/1643060379"' + prop; // Besucher
         code += '<img src="https://c.andyhoppe.com/1643060408"' + prop; // Seitenaufrufe
-        code += '<img src="https://s11.flagcounter.com/count2/Lyng/bg_FFFFFF/txt_000000/border_CCCCCC/columns_6/maxflags_60/viewers_0/labels_1/pageviews_1/flags_0/percent_0/"' + prop;
-//        code += '<img src="https://www.worldflagcounter.com/iIb"' + prop;
+        code += '<img src="https://s05.flagcounter.com/count2/QJ4G/bg_FFFFFF/txt_000000/border_CCCCCC/columns_6/maxflags_60/viewers_0/labels_1/pageviews_1/flags_0/percent_0/"' + prop;
 //<-- $$002
         div.innerHTML = code;
         side.appendChild(div);
@@ -18389,7 +18394,7 @@ var mainGC = function() {
             html += thanksLineBuild("vylda",                "",                         false, false, false, true,  false);
             html += thanksLineBuild("winkamol",             "",                         false, false, false, true,  false);
             html += thanksLineBuild("Woody Woodpin",        "Scirocco53",               false, false, false, true,  false);
-            var thanksLastUpdate = "04.11.2026";
+            var thanksLastUpdate = "30.11.2026";
 //<-- $$006
             html += "    </tbody>";
             html += "</table>";
