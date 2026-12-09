@@ -15391,7 +15391,8 @@ var mainGC = function() {
         } catch(e) {gclh_error("Improve TB Listing",e);}
     }
 
-// Improve favorites and profile lists page.
+// Improve favorites on bookmarklist page.
+// (Das funktioniert nicht mehr, so wie alle anderen Features auf /plan/lists auch.)
     if (document.location.href.match(/\.com\/my\/favorites\.aspx/) && $('table.Table tbody tr')[0]) {
         try {
             // Count favorite points.
@@ -15400,43 +15401,58 @@ var mainGC = function() {
             if (settings_new_width >= 1000) appendCssStyle('table.Table tbody tr td:nth-child(4) {white-space: nowrap;}');
         } catch(e) {gclh_error("Count favorite points",e);}
     }
+// Improve favorites and bookmark lists on own and foreign public profile pages.
     if (is_page("publicProfile") && $('#ctl00_ContentBody_ProfilePanel1_lnkLists.Active')[0] && $('table.Table tbody tr')[0]) {
         try {
             // Sum up FP and BM entries.
             $('#ctl00_ContentBody_ProfilePanel1_pnlBookmarks h3').each(function(i, e) {
-                $(e).text($(e).text() + ' (' + $(e).next().find('tbody tr').length + ')');
+                if ($(e).next().find('tbody tr')[0]) var sum = $(e).next().find('tbody tr').length;
+                else var sum = $(e).next().next().find('tbody tr').length;
+                $(e).text($(e).text() + ' (' + sum + ')');
             });
             // Count favorite points.
             buildFavSum(true);
+            var css = '';
             // No line-breaks in column location.
-            if (settings_new_width >= 1000) appendCssStyle('table.Table tbody tr td:nth-child(3) {white-space: nowrap;}');
+            css += 'table.Table tbody tr td:nth-child(3) {white-space: nowrap;}';
+            // Align icons.
+            css += 'table.Table tr svg {vertical-align: sub;}';
+            appendCssStyle(css);
         } catch(e) {gclh_error("Sum up FP and BM entries, count favorite points",e);}
     }
     function buildFavSum(pp) {
-        function buildSL(tag) {
+        function buildSL(stats, tag, pp) {
             var tr = document.createElement('tr');
             var t = '<'+tag+' style="background-color: #DFE1D2; font-weight: normal; font-size: 1em;">';
             if (pp) var html = t+'</'+tag+'>'+t;
             else var html = t+'</'+tag+'>'+t+'</'+tag+'>'+t;
-            for (src in stats) {html += ' <img src="'+src+'"> '+stats[src];}
-            html += '<span style="float: right">Sum: '+count+'</'+tag+'>'+t+'</'+tag+'>';
+            for (var i = 0; i < stats.length; i++) {
+                html += '<svg width="16" height="16"><use href="'+stats[i].name+'"></use></svg> '+stats[i].count+' &nbsp; ';
+            }
+            html += ' &nbsp; <span>Sum: '+count+'</'+tag+'>'+t+'</'+tag+'>';
             tr.innerHTML = html;
             return tr;
         }
-        var imgs = $('table.Table tbody').first().find('tr a:not([href*="mail"],[href*="message"])').find('img');
-        var stats = new Object();
+        var stats = [];
+        var favTable = $('table.Table tbody a[href*="/geocache/GC"]').closest('table');
+        var icons = favTable.find('a use');
         var count = 0;
-        for (var i = 0; i < imgs.length; i++) {
-            if (imgs[i].src) {
-                if (!stats[imgs[i].src]) stats[imgs[i].src] = 0;
-                stats[imgs[i].src]++;
+        for (var i = 0; i < icons.length; i++) {
+            if (icons[i].href.baseVal) {
+                var entry = stats.find(icon => icon.name === icons[i].href.baseVal);
+                if (entry) {
+                    entry.count += 1;
+                } else {
+                    stats.push({ name: icons[i].href.baseVal, count: 1 });
+                }
                 count++;
             }
         }
-        tr = buildSL("td", pp);
-        $('table.Table tbody')[0].append(tr);
-        tr = buildSL("th",pp);
-        $('table.Table thead')[0].append(tr);
+        stats.sort((a, b) => b.count - a.count);
+        tr = buildSL(stats, "td", pp);
+        favTable.find('tbody')[0].append(tr);
+        tr = buildSL(stats, "th",pp);
+        favTable.find('thead')[0].append(tr);
     }
 
 // Hide feedback icon.
