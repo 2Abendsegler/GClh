@@ -2707,7 +2707,7 @@ var mainGC = function() {
         } catch(e) {gclh_error("Show favorite percentage",e);}
     }
 
-// Highlight usercoords and improve screen "Enter solved coordinates" (only in english).
+// Highlight usercoords and improve screen "Enter solved coordinates" for english (in other languages, the alignment of the fields might not be appropriate).
     if (is_page("cache_listing")) {
         try {
             // Highlight usercoords.
@@ -2715,12 +2715,18 @@ var mainGC = function() {
             css += (settings_highlight_usercoords ? '{color: #FF0000 !important; ' : '{color: rgb(0, 0, 0) !important; ');
             css += (settings_highlight_usercoords_bb ? 'border-bottom: 2px solid #999 !important; ' : 'border-bottom: unset !important; ');
             css += (settings_highlight_usercoords_it ? 'font-style: italic !important;}' : 'font-style: normal !important;}');
-            // Improve screen "Enter solved coordinates" (only in english).
+            // Improve screen "Enter solved coordinates" for english (in other languages, the alignment of the fields might not be appropriate).
             css += '#coordinate-update-root div > dl > dd > input {width: 72%; font-size: 100%; padding: 4px 6px; margin: -7px 0px 0px -7px;}';
             css += '#coordinate-update-root div > dl > dd {height: 23px !important; font-style: normal !important;}';
             css += '#coordinate-update-root div > dl > dd span {font-style: normal !important;}';
             css += '#coordinate-update-root button:not(.btn-link) {margin: 6px 6px 0px 0px !important;}';
             appendCssStyle(css);
+            // Set focus to coordinates input field on screen "Enter solved coordinates".
+            if ($('#uxLatLonLink')[0]) {
+                $('#uxLatLonLink')[0].addEventListener('click', function() {
+                    setFocusToField(0, 'input.cc-parse-text');
+                }, false);
+            }
         } catch(e) {gclh_error('Highlight usercoords and improve screen "Enter solved coordinates"',e);}
     }
 
