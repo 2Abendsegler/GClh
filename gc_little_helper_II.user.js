@@ -13274,7 +13274,7 @@ var mainGC = function() {
             css += '.leaflet-top.leaflet-right > div > a {border-radius: 8px !important; border: 1px solid rgb(0, 125, 70) !important; background-color: rgb(255, 255, 255) !important;}';
             // - Show compact browse map and create route buttons.
             if (settings_relocate_other_map_buttons) {
-                css += 'div:has(>.browse-map-link) span {display: none;}';
+                css += 'div:has(>.browse-map-link) span {display: none !important;}';
                 css += '.browse-map-link, [data-testid="create-route-map"] {width: 40px !important;}';
             }
             // If viewport is smaller than 768px, then sidebar is hidden and GS List/Map control shows up and covers gclh buttons. Therefore move GS control left of gclh buttons.
