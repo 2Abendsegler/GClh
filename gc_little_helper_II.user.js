@@ -739,6 +739,7 @@ var variablesInit = function(c) {
     c.settings_compact_layout_cod = getValue("settings_compact_layout_cod", false);
     c.settings_show_button_fav_proz_cod = getValue("settings_show_button_fav_proz_cod", true);
     c.settings_show_compact_certitude_information = getValue("settings_show_compact_certitude_information", true);
+    c.settings_show_compact_certitude_information_no_empty_lines = getValue("settings_show_compact_certitude_information_no_empty_lines", false);
     c.settings_anonymous_on_certitude = getValue("settings_anonymous_on_certitude", false);
     c.settings_change_font_cache_notes = getValue("settings_change_font_cache_notes", false);
     c.settings_larger_map_as_browse_map = getValue("settings_larger_map_as_browse_map", false);
@@ -1370,7 +1371,8 @@ var mainCertitudes = function() {
                 output += '<div id="gclh_solution" class="smaller" style="word-break: break-word;">';
                 output += '<span class="card-header">Certitude: </span>' + $('.user-input .embossed.success')[0].innerHTML;
                 if ($('.user-input .embossed.success')[1] && $('.user-input .embossed.success')[1].innerHTML) {
-                    output += '<br><br><span class="card-header">Final: </span>' + $('.user-input .embossed.success')[1].innerHTML;
+                    if (!settings_show_compact_certitude_information_no_empty_lines) output += '<br>';
+                    output += '<br><span class="card-header">Final: </span>' + $('.user-input .embossed.success')[1].innerHTML;
                 }
                 if ($('.user-input .embossed .hint')[0] && $('.user-input .embossed .hint')[0].innerHTML) {
                     output += '<br><span class="card-header">Info: </span>' + $('.user-input .embossed .hint')[0].innerHTML;
@@ -18665,8 +18667,11 @@ var mainGC = function() {
             html += checkboxy('settings_show_button_for_hide_archived', 'Show button to display all, active or archived caches in owned list') + show_help('With this option a button is shown in owned caches list to display all caches, only active caches or only archived caches in the owned caches list.') + "<br>";
             html += checkboxy('settings_compact_layout_cod', 'Show compact layout on your cache owner dashboard') + "<br>";
             html += checkboxy('settings_show_button_fav_proz_cod', 'Show button to show the favorite percentage of your hidden caches') + show_help("Only for published and archived caches, not for events and unpublished caches.") + "<br>";
-            html += checkboxy('settings_show_compact_certitude_information', 'Show information overview on Certitude\'s solution page') + show_help("Show a compact information overview and a Copy to Clipboard button after successfully passing a Certitude page.") + "<br>";
-            html += checkboxy('settings_anonymous_on_certitude', 'Do not get listed on Certitude\'s solvers rank page') + show_help("Always activate the \"Stay anonymous\" checkbox. If the solution is correct, the nickname will not be listed in the ranking.") + "<br>";
+            html += checkboxy('settings_show_compact_certitude_information', 'Show information overview on Certitudes solution page') + show_help("Show a compact information overview and a Copy to Clipboard button after successfully passing a Certitude page.") + "<br>";
+            html += newParameterOn2;
+            html += " &nbsp; " + checkboxy('settings_show_compact_certitude_information_no_empty_lines', 'Without empty lines') + "<br>";
+            html += newParameterVersionSetzen('0.18') + newParameterOff;
+            html += checkboxy('settings_anonymous_on_certitude', 'Do not get listed on Certitudes solvers rank page') + show_help("Always activate the \"Stay anonymous\" checkbox. If the solution is correct, the nickname will not be listed in the ranking.") + "<br>";
             html += checkboxy('settings_improve_notifications', 'Improve notification list and notifications') + "<br>";
             html += newParameterOn2;
             html += checkboxy('settings_dim_lost_trackables', 'Dim lost trackables in "Search Trackables" result view') + show_help("Lost trackables in \"Search Trackables\" result view can be visually dimmed so they are easier to distinguish from active trackables.") + "<br>";
@@ -20272,6 +20277,7 @@ var mainGC = function() {
             setEvForDepPara("settings_default_logtype_control","settings_default_tb_logtype");
             setEvForDepPara("settings_map_overview_search_map_icon", "settings_map_overview_search_map_icon_new_tab");
             setEvForDepPara("settings_map_show_btn_hide_header","settings_hide_map_header");
+            setEvForDepPara("settings_show_compact_certitude_information","settings_show_compact_certitude_information_no_empty_lines");
             setEvForDepPara("settings_searchmap_compact_layout","settings_searchmap_compact_layout_sidebarHeader");
             setEvForDepPara("settings_searchmap_compact_layout","settings_searchmap_compact_layout_sidebarHeader_buttonHeight");
             setEvForDepPara("settings_searchmap_compact_layout","settings_searchmap_compact_layout_cachePreviewHeader");
@@ -20876,6 +20882,7 @@ var mainGC = function() {
                 'settings_compact_layout_cod',
                 'settings_show_button_fav_proz_cod',
                 'settings_show_compact_certitude_information',
+                'settings_show_compact_certitude_information_no_empty_lines',
                 'settings_anonymous_on_certitude',
                 'settings_change_font_cache_notes',
                 'settings_larger_map_as_browse_map',
