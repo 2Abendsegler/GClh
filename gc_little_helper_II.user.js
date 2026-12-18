@@ -15442,7 +15442,8 @@ var mainGC = function() {
             return tr;
         }
         var stats = [];
-        var favTable = $('#ctl00_ContentBody_ProfilePanel1_pnlBookmarks table.Table:last-child');
+        var favTable = $('table.Table tbody a[href*="/geocache/GC"]').closest('table');
+        if (!favTable[0]) return;
         var icons = favTable.find('a use');
         var count = 0;
         for (var i = 0; i < icons.length; i++) {
