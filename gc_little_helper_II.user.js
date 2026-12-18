@@ -15422,7 +15422,7 @@ var mainGC = function() {
             buildFavSum(true);
             var css = '';
             // No line-breaks in column location.
-            css += 'table.Table tbody tr td:nth-child(3) {white-space: nowrap;}';
+            css += '#ctl00_ContentBody_ProfilePanel1_pnlBookmarks table.Table:last-child tbody tr td:nth-child(3) {white-space: nowrap;}';
             // Align icons.
             css += 'table.Table tr svg {vertical-align: sub;}';
             appendCssStyle(css);
@@ -15442,7 +15442,7 @@ var mainGC = function() {
             return tr;
         }
         var stats = [];
-        var favTable = $('table.Table tbody a[href*="/geocache/GC"]').closest('table');
+        var favTable = $('#ctl00_ContentBody_ProfilePanel1_pnlBookmarks table.Table:last-child');
         var icons = favTable.find('a use');
         var count = 0;
         for (var i = 0; i < icons.length; i++) {
