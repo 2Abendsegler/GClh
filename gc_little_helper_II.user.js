@@ -3674,6 +3674,7 @@ var mainGC = function() {
                     var code = "function gclh_insert_tpl(id){";
                     code += "  document.getElementById('gclh_cache_note_tpls').value = -1;";
                     code += "  var input = document.getElementById('cacheNoteText');";
+                    code += "  var setVal = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;";
                     code += "  var aDate = '" + aDate + "';";
                     code += "  var aTime = '" + aTime + "';";
                     code += "  var aHints = '" + aHints + "';";
@@ -3686,12 +3687,12 @@ var mainGC = function() {
                     code += "    var start = input.selectionStart;";
                     code += "    var end = input.selectionEnd;";
                     code += "    var insText = input.value.substring(start, end);";
-                    code += "    input.value = input.value.substr(0, start) + inhalt + input.value.substr(end);";
+                    code += "    setVal.call(input, input.value.substr(0, start) + inhalt + input.value.substr(end));";
                     code += "    var pos = start + inhalt.length;";
                     code += "    input.selectionStart = input.selectionEnd = pos;";
                     code += "  }";
                     code += "  input.focus();";
-                    code += "  document.getElementById('cacheNoteText').dispatchEvent(new Event('input'));";
+                    code += "  input.dispatchEvent(new Event('input', { bubbles: true }));";
                     code += "}";
                     injectPageScript(code, 'body', 'gclh_CacheNoteTemplatesScript');
                 }
